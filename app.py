@@ -133,23 +133,44 @@ def main():
     
     if option == "테스트 이미지 사용":
         st.sidebar.subheader("테스트 이미지")
-        test_images = {
-            "a.png": "./data/asl_image/a.png",
-            "b.png": "./data/asl_image/b.png"
+        # 여러 경로에서 테스트 이미지 찾기
+        test_image_paths = {
+            "a.png": [
+                "./data/asl_image/a.png",
+                "data/asl_image/a.png",
+                "./asl_image/a.png"
+            ],
+            "b.png": [
+                "./data/asl_image/b.png",
+                "data/asl_image/b.png",
+                "./asl_image/b.png"
+            ]
         }
         
         selected_test = st.sidebar.selectbox(
             "테스트 이미지 선택",
-            list(test_images.keys())
+            list(test_image_paths.keys())
         )
         
         if st.sidebar.button("이미지 로드"):
-            image_path = test_images[selected_test]
-            if os.path.exists(image_path):
-                image = Image.open(image_path).convert('RGB')
-                st.sidebar.success(f"✅ {selected_test} 로드 완료")
+            image_path = None
+            for path in test_image_paths[selected_test]:
+                try:
+                    if os.path.exists(path):
+                        image_path = path
+                        break
+                except:
+                    continue
+            
+            if image_path:
+                try:
+                    image = Image.open(image_path).convert('RGB')
+                    st.sidebar.success(f"✅ {selected_test} 로드 완료")
+                except Exception as e:
+                    st.sidebar.error(f"❌ 이미지 로드 실패: {e}")
+                    image = None
             else:
-                st.sidebar.error(f"❌ 파일을 찾을 수 없습니다: {image_path}")
+                st.sidebar.warning(f"⚠️ 테스트 이미지를 찾을 수 없습니다. 이미지 업로드를 사용하세요.")
     
     else:  # 이미지 업로드
         st.sidebar.subheader("이미지 업로드")
@@ -168,7 +189,7 @@ def main():
         
         with col1:
             st.subheader("📷 입력 이미지")
-            st.image(image, use_container_width=True)
+            st.image(image, width='stretch')
         
         with col2:
             st.subheader("🔮 예측 결과")
@@ -224,7 +245,7 @@ def main():
                 yaxis_title="확률 (%)",
                 height=400
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width='stretch')
         except ImportError:
             # plotly가 없으면 streamlit 내장 차트 사용
             import pandas as pd
@@ -248,17 +269,38 @@ def main():
         
         col1, col2 = st.columns(2)
         
-        test_images = {
-            "a.png": "./data/asl_image/a.png",
-            "b.png": "./data/asl_image/b.png"
+        test_image_paths = {
+            "a.png": [
+                "./data/asl_image/a.png",
+                "data/asl_image/a.png",
+                "./asl_image/a.png"
+            ],
+            "b.png": [
+                "./data/asl_image/b.png",
+                "data/asl_image/b.png",
+                "./asl_image/b.png"
+            ]
         }
         
-        for idx, (name, path) in enumerate(test_images.items()):
+        for idx, (name, paths) in enumerate(test_image_paths.items()):
             with col1 if idx == 0 else col2:
-                if os.path.exists(path):
-                    st.image(path, caption=name, use_container_width=True)
+                image_path = None
+                for path in paths:
+                    try:
+                        if os.path.exists(path):
+                            image_path = path
+                            break
+                    except:
+                        continue
+                
+                if image_path:
+                    try:
+                        img = Image.open(image_path).convert('RGB')
+                        st.image(img, caption=name, width='stretch')
+                    except Exception as e:
+                        st.warning(f"이미지를 표시할 수 없습니다: {name}")
                 else:
-                    st.error(f"파일을 찾을 수 없습니다: {path}")
+                    st.info(f"테스트 이미지 없음: {name} (이미지 업로드 기능을 사용하세요)")
     
     # 푸터
     st.markdown("---")
